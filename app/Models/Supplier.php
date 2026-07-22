@@ -7,6 +7,22 @@ use Illuminate\Database\Eloquent\Model;
 
 class Supplier extends Model
 {
-    /** @use HasFactory<\Database\Factories\SupplierFactory> */
-    use HasFactory;
+    protected $fillable = [
+        'code',
+        'name',
+        'email',
+        'phone',
+        'contact_person',
+        'address',
+        'is_active',
+    ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+    ];
+
+    public function products()
+    {
+        return $this->hasMany(Product::class);
+    }
 }

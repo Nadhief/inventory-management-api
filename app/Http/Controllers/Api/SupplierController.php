@@ -2,48 +2,87 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Http\Controllers\Controller;
+use App\Http\Requests\Supplier\StoreSupplierRequest;
+use App\Http\Requests\Supplier\UpdateSupplierRequest;
+use App\Http\Resources\SupplierResource;
+use App\Services\SupplierService;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 
-class SupplierController extends Controller
+class SupplierController extends BaseApiController
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function __construct(
+        protected SupplierService $service
+    ) {}
+
+    public function index(Request $request): JsonResponse
     {
-        //
+        $categories = $this->service->getAll(
+            $request->only([
+                'search',
+                'sort',
+                'direction',
+                'is_active',
+                'per_page',
+            ])
+        );
+
+        return $this->successResponse([
+            'items' => SupplierResource::collection($categories->items()),
+            'pagination' => [
+                'current_page' => $categories->currentPage(),
+                'last_page' => $categories->lastPage(),
+                'per_page' => $categories->perPage(),
+                'total' => $categories->total(),
+            ],
+        ], 'Categories retrieved successfully.');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function store(StoreSupplierRequest $request): JsonResponse
     {
-        //
+        $category = $this->service->create(
+            $request->validated()
+        );
+
+        return $this->successResponse(
+            new SupplierResource($category),
+            'Category created successfully.',
+            201
+        );
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function show(int $id): JsonResponse
     {
-        //
+        $category = $this->service->getById($id);
+
+        return $this->successResponse(
+            new SupplierResource($category),
+            'Category retrieved successfully.'
+        );
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
+    public function update(
+        UpdateSupplierRequest $request,
+        int $id
+    ): JsonResponse {
+        $category = $this->service->update(
+            $id,
+            $request->validated()
+        );
+
+        return $this->successResponse(
+            new SupplierResource($category),
+            'Category updated successfully.'
+        );
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    public function destroy(int $id): JsonResponse
     {
-        //
+        $this->service->delete($id);
+
+        return $this->successResponse(
+            null,
+            'Category deleted successfully.'
+        );
     }
 }
